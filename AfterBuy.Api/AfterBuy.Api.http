@@ -1,0 +1,6 @@
+@AfterBuy.Api_HostAddress = http://localhost:5004
+
+GET {{AfterBuy.Api_HostAddress}}/weatherforecast/
+Accept: application/json
+
+###
