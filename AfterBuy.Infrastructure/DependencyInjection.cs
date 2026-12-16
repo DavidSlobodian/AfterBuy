@@ -15,6 +15,7 @@ using AfterBuy.App.Interfaces;
 using AfterBuy.Infrastructure.Repository;
 using AfterBuy.App.Services.ReceiptService;
 using AfterBuy.Infrastructure.Parsing;
+using AfterBuy.App.Services.ParsingService;
 
 namespace AfterBuy.Infrastructure
 {
@@ -49,7 +50,7 @@ namespace AfterBuy.Infrastructure
             services.AddScoped<IFileStorageRepos, FileStorageRepos>();
             services.AddScoped<IOcrService, OcrService>();
             services.AddScoped<IGenericReceiptParser, GenericReceiptParser>();
-
+            services.AddScoped<IComfyItemsParser, ComfyItemsParser>();
             return services;
         }
     }

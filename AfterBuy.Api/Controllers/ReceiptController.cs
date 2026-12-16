@@ -2,7 +2,9 @@
 using AfterBuy.Api.Responses.ExceptionResponses;
 using AfterBuy.App.DTOs.Input;
 using AfterBuy.App.DTOs.Output;
+using AfterBuy.App.DTOs.Parsing;
 using AfterBuy.App.Interfaces;
+using AfterBuy.App.Services.ParsingService;
 using AfterBuy.App.Services.ReceiptService;
 using AfterBuy.Domain.Entities;
 using Microsoft.AspNetCore.Authorization;
@@ -18,9 +20,11 @@ namespace AfterBuy.Api.Controllers
     public class ReceiptController : ControllerBase
     {
         private readonly IReceiptService _receiptService;
-        public ReceiptController(IReceiptService receiptSrc, IOcrService ocr)
+        private readonly IParsingService _parsingService;
+        public ReceiptController(IReceiptService receiptSrc, IOcrService ocr, IParsingService parsingSrvc)
         {
             _receiptService = receiptSrc;   
+            _parsingService = parsingSrvc;
         }
         [HttpGet("{receiptId:guid}")]
         [ProducesResponseType(typeof(ApiResponse<ReceiptOutputDTO>), 200)]
@@ -65,6 +69,15 @@ namespace AfterBuy.Api.Controllers
             }
 
             return Ok(ApiResponse<string>.Ok(await _receiptService.RecognizeReceiptAsync(receiptId, userId)));
+        }
+        [HttpPost("parse")]
+        public async Task<IActionResult> ParseReceipt(Guid receiptId)
+        {
+            if(!TryGetUserId(out var userId))
+            {
+                return Unauthorized();
+            }
+            return Ok(ApiResponse<ParsedReceiptDTO>.Ok(await _parsingService.ParseReceiptAsync(receiptId, userId)));
         }
         private bool TryGetUserId(out Guid userId)
         {

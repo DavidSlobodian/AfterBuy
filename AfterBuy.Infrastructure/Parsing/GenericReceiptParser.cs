@@ -21,13 +21,14 @@ namespace AfterBuy.Infrastructure.Parsing
                 FiscalNumber = ParseFiscalNumber(rawOcrText),
                 TotalAmount = ParseTotalAmount(rawOcrText),
                 PurchasedAt = ParseDate(rawOcrText),
-                Items = new List<ParsedItemDTO>()
+                Items = new List<ParsedItemDTO>(),
+                ReceiptNumber = ParseReceiptNumber(rawOcrText),
             };
         }
 
         private DateTimeOffset? ParseDate(string rawOcrText)
         {
-            List<DateTimeOffset> validDates = new();
+            List<(DateTime Date, TimeOnly? Time)> validDates = new();
 
             Regex dateRegex = new Regex(
                 @"(?<!\d)(?:0?[1-9]|[12]\d|3[01])([.\-/])(?:0?[1-9]|1[0-2])\1(?:\d{4}|\d{2})(?!\d)");
@@ -61,25 +62,40 @@ namespace AfterBuy.Infrastructure.Parsing
                     string currentLine = afterDate.Split('\r', '\n')[0];
 
                     // Шукаємо час через наш окремий метод
-                    TimeOnly? time = ParseTime(currentLine);
+                    TimeOnly? parsedTime = ParseTime(currentLine);
 
                     // Об'єднуємо дату та час
-                    DateTime dateTime = parsedDate.Date
-                        .Add(time?.ToTimeSpan() ?? TimeSpan.Zero);
 
                     // Отримуємо часовий зсув Києва для цієї дати
-                    TimeSpan offset = kyiv.GetUtcOffset(dateTime);
 
-                    validDates.Add(new DateTimeOffset(dateTime, offset));
+                    validDates.Add((parsedDate.Date, parsedTime));
                 }
             }
 
-            var uniqueDates = validDates.Distinct().ToList();
+            // Перевіряємо унікальні календарні дати
+            var uniqueDates = validDates.Select(x => x.Date).Distinct().ToList();
 
-            return uniqueDates.Count == 1
-                ? uniqueDates[0]
-                : null;
+            if (uniqueDates.Count != 1)
+                return null;
+
+            // Беремо лише явно знайдені значення часу
+            var uniqueTimes = validDates.Where(x => x.Time.HasValue).Select(x => x.Time!.Value).Distinct().ToList();
+
+            if (uniqueTimes.Count > 1)
+                return null;
+
+            // Вибираємо час, якщо він присутній
+            TimeSpan time = uniqueTimes.Count == 1
+                ? uniqueTimes[0].ToTimeSpan()
+                : TimeSpan.Zero;
+
+            DateTime dateTime = uniqueDates[0].Add(time);
+
+            TimeSpan offset = kyiv.GetUtcOffset(dateTime);
+
+            return new DateTimeOffset(dateTime, offset);
         }
+
         private TimeOnly? ParseTime(string rawOcrText)
         {
             List<TimeOnly> validTimes = new();
@@ -113,12 +129,29 @@ namespace AfterBuy.Infrastructure.Parsing
                 ? validTimes[0]
                 : null;
         }
+        private string? ParseReceiptNumber(string rawOcrText)
+        {
+            if (string.IsNullOrWhiteSpace(rawOcrText))
+                return null;
+
+            string pattern = @"^[ \t]*Документ[ \t]+(?:№|N|Ж)[ \t]*(?<number>[\p{L}\d]+(?:[-–][\p{L}\d]+)*)";
+
+            Match match = Regex.Match(
+                rawOcrText,
+                pattern,
+                RegexOptions.IgnoreCase | RegexOptions.Multiline);
+
+            if (!match.Success)
+                return null;
+
+            return match.Groups["number"].Value;
+        }
         private string? ParseFiscalNumber(string rawOcrText)
         {
-            string pattern = @"(?i)(?<=(?:ФІСКАЛЬНИЙ\s+)?ЧЕК\s*(?:№|N)\s*)\d+";
+            string pattern = @"(?:ЧЕК|YEK)\s*(?:№|N[eе]?)\s*(?<number>\d{5,})";
 
-            Match match = Regex.Match(rawOcrText, pattern);
-            return match.Success ? match.Value : null;
+            Match match = Regex.Match(rawOcrText, pattern, RegexOptions.IgnoreCase | RegexOptions.CultureInvariant);
+            return match.Success ? match.Groups["number"].Value : null;
         }
         private decimal? ParseTotalAmount(string rawOcrText)
         {

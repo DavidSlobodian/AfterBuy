@@ -1,5 +1,6 @@
 ﻿using AfterBuy.App.Services.AuthService;
 using AfterBuy.App.Services.AuthService.TokenGenerator;
+using AfterBuy.App.Services.ParsingService;
 using AfterBuy.App.Services.ReceiptService;
 using Microsoft.AspNetCore.Identity;
 using Microsoft.Extensions.DependencyInjection;
@@ -18,6 +19,7 @@ namespace AfterBuy.App
             services.AddScoped<IAuthService, AuthService>();
             services.AddScoped<ITokenGenerator, TokenGenerator>();
             services.AddScoped<IReceiptService, ReceiptService>();
+            services.AddScoped<IParsingService, ParsingService>();
 
             return services;
         }
