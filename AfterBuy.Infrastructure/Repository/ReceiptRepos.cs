@@ -59,6 +59,23 @@ namespace AfterBuy.Infrastructure.Repository
             return receipt;
         }
 
+        public async Task<Receipt?> GetDBReceipt(Guid receiptId, Guid userId)
+        {
+            return await _dbContext.Receipts
+                .Include(r => r.Items)
+                .FirstOrDefaultAsync(x => x.Id == receiptId && x.UserId == userId);
+        }
+
+        public void RemoveItems(IEnumerable<ReceiptItem> items)
+        {
+            _dbContext.ReceiptItems.RemoveRange(items);
+        }
+
+        public async Task SaveChangesAsync(CancellationToken token = default)
+        {
+            await _dbContext.SaveChangesAsync(token);
+        }
+
         public async Task<string?> GetRawOcrTextAsync(Guid receiptId, Guid userId)
         {
             return await _dbContext.Receipts.AsNoTracking()

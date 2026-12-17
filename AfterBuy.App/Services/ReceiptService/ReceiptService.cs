@@ -1,4 +1,5 @@
-﻿using AfterBuy.App.DTOs.Output;
+﻿using AfterBuy.App.DTOs.Input;
+using AfterBuy.App.DTOs.Output;
 using AfterBuy.App.Exceptions;
 using AfterBuy.App.Interfaces;
 using AfterBuy.Domain.Entities;
@@ -236,6 +237,37 @@ namespace AfterBuy.App.Services.ReceiptService
                 }
             }
             throw new BadRequestException("The allowed formats: JPG, PNG, WebP");
+        }
+        public async Task ConfirmReceiptAsync(Guid receiptId, Guid userId, ConfirmReceiptDTO dto)
+        {
+            Receipt? receipt = await _receiptRepos.GetDBReceipt(receiptId, userId) 
+                ?? throw new NotFoundException("The receipt wasn't found");
+            
+            receipt.MerchantName = dto.MerchantName;
+            receipt.FiscalNumber = dto.FiscalNumber;
+            receipt.ReceiptNumber = dto.ReceiptNumber;
+            receipt.TotalAmount = dto.TotalAmount;
+            receipt.PurchasedAt = dto.PurchasedAt;
+            receipt.Status = ReceiptStatus.Confirmed;
+
+            _receiptRepos.RemoveItems(receipt.Items);
+            receipt.Items.Clear();
+
+            foreach (var item in dto.Items)
+            {
+                receipt.Items.Add(new()
+                {
+                    Id = Guid.NewGuid(),
+                    Name = item.Name,
+                    Quantity = item.Quantity,
+                    ReceiptId = receipt.Id,
+                    TotalPrice = item.TotalPrice,
+                    UnitPrice = item.UnitPrice,
+                    CreatedAt = DateTimeOffset.UtcNow
+                });
+            }
+
+            await _receiptRepos.SaveChangesAsync();
         }
     }
 }

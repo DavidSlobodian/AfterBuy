@@ -1,4 +1,5 @@
-﻿using AfterBuy.App.DTOs.Output;
+﻿using AfterBuy.App.DTOs.Input;
+using AfterBuy.App.DTOs.Output;
 using Microsoft.AspNetCore.Http;
 using System;
 using System.Collections.Generic;
@@ -15,5 +16,6 @@ namespace AfterBuy.App.Services.ReceiptService
         //Task<(string storageKey, string contentType)> UploadPhoto(Guid userId, IFormFile photo);
         Task<Guid> CreateReceiptAsync(Guid userId, IFormFile photo);
         Task<string> RecognizeReceiptAsync(Guid receiptId, Guid userId);
+        Task ConfirmReceiptAsync(Guid receiptId, Guid userId, ConfirmReceiptDTO dto);
     }
 }
