@@ -21,5 +21,8 @@ namespace AfterBuy.App.Interfaces
         Task SaveOcrResultAsync(Guid receiptId, Guid userId, Guid attemptId, string rawOcrText);
         Task<Guid?> TryStartReceiptProcessingAsync(Guid receiptId, Guid userId);
         Task<bool> TryFailReceiptProcessingAsync(Guid receiptId, Guid userId, Guid attemptId);
+        Task<Receipt?> GetDBReceipt(Guid receiptId, Guid userId);
+        void RemoveItems(IEnumerable<ReceiptItem> items);
+        Task SaveChangesAsync(CancellationToken token = default);
     }
 }
