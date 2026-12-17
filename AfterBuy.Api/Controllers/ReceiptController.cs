@@ -3,12 +3,16 @@ using AfterBuy.Api.Responses.ExceptionResponses;
 using AfterBuy.App.DTOs.Input;
 using AfterBuy.App.DTOs.Output;
 using AfterBuy.App.DTOs.Parsing;
+using AfterBuy.App.Exceptions;
 using AfterBuy.App.Interfaces;
 using AfterBuy.App.Services.ParsingService;
 using AfterBuy.App.Services.ReceiptService;
+using AfterBuy.App.Validators;
 using AfterBuy.Domain.Entities;
+using FluentValidation;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Http;
+using Microsoft.AspNetCore.Http.HttpResults;
 using Microsoft.AspNetCore.Mvc;
 using System.Security.Claims;
 
@@ -21,10 +25,12 @@ namespace AfterBuy.Api.Controllers
     {
         private readonly IReceiptService _receiptService;
         private readonly IParsingService _parsingService;
-        public ReceiptController(IReceiptService receiptSrc, IOcrService ocr, IParsingService parsingSrvc)
+        private readonly IValidator<ConfirmReceiptDTO> _confirmValid;
+        public ReceiptController(IReceiptService receiptSrc, IOcrService ocr, IParsingService parsingSrvc, IValidator<ConfirmReceiptDTO> confirmValid)
         {
             _receiptService = receiptSrc;   
             _parsingService = parsingSrvc;
+            _confirmValid = confirmValid;
         }
         [HttpGet("{receiptId:guid}")]
         [ProducesResponseType(typeof(ApiResponse<ReceiptOutputDTO>), 200)]
@@ -78,6 +84,23 @@ namespace AfterBuy.Api.Controllers
                 return Unauthorized();
             }
             return Ok(ApiResponse<ParsedReceiptDTO>.Ok(await _parsingService.ParseReceiptAsync(receiptId, userId)));
+        }
+        [HttpPut("confirm")]
+        public async Task<IActionResult> ConfirmReceipt(Guid receiptId, ConfirmReceiptDTO dto)
+        {
+            var validationResult = await _confirmValid.ValidateAsync(dto);
+            if(!validationResult.IsValid)
+            {
+                throw new BadRequestException(string.Join("; ", validationResult.Errors.Select(x => x.ErrorMessage)));
+            }
+
+            if(!TryGetUserId(out var userId))
+            {
+                return Unauthorized();
+            }
+
+            await _receiptService.ConfirmReceiptAsync(receiptId, userId, dto);
+            return Ok(ApiResponse<object>.Ok(null));
         }
         private bool TryGetUserId(out Guid userId)
         {

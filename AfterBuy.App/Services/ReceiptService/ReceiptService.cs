@@ -247,7 +247,7 @@ namespace AfterBuy.App.Services.ReceiptService
             receipt.FiscalNumber = dto.FiscalNumber;
             receipt.ReceiptNumber = dto.ReceiptNumber;
             receipt.TotalAmount = dto.TotalAmount;
-            receipt.PurchasedAt = dto.PurchasedAt;
+            receipt.PurchasedAt = dto.PurchasedAt?.ToUniversalTime();
             receipt.Status = ReceiptStatus.Confirmed;
 
             _receiptRepos.RemoveItems(receipt.Items);

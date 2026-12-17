@@ -16,6 +16,9 @@ using AfterBuy.Infrastructure.Repository;
 using AfterBuy.App.Services.ReceiptService;
 using AfterBuy.Infrastructure.Parsing;
 using AfterBuy.App.Services.ParsingService;
+using AfterBuy.App.DTOs.Input;
+using AfterBuy.App.Validators;
+using FluentValidation;
 
 namespace AfterBuy.Infrastructure
 {
@@ -51,6 +54,7 @@ namespace AfterBuy.Infrastructure
             services.AddScoped<IOcrService, OcrService>();
             services.AddScoped<IGenericReceiptParser, GenericReceiptParser>();
             services.AddScoped<IComfyItemsParser, ComfyItemsParser>();
+
             return services;
         }
     }
